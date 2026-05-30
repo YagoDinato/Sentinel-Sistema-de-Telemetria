@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IoT Sentinel Pro – Telemetria Industrial</title>
+  <link rel="stylesheet" href="style.css" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- SIDEBAR LATERAL -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <span class="sidebar-logo-hex">⬡</span>
+      <div class="sidebar-logo-texto">
+        <span class="sidebar-logo-nome">Sentinel</span>
+        <span class="sidebar-logo-pro">PRO</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item ativo" data-secao="dashboard" onclick="navegarPara('dashboard')">
+        <span class="nav-icone">▦</span>
+        <span class="nav-texto">Dashboard</span>
+      </button>
+      <button class="nav-item" data-secao="cadastro" onclick="navegarPara('cadastro')">
+        <span class="nav-icone">⊕</span>
+        <span class="nav-texto">Cadastrar Sensor</span>
+      </button>
+      <button class="nav-item" data-secao="sensores" onclick="navegarPara('sensores')">
+        <span class="nav-icone">◈</span>
+        <span class="nav-texto">Sensores</span>
+      </button>
+      <button class="nav-item" data-secao="estatisticas" onclick="navegarPara('estatisticas')">
+        <span class="nav-icone">▤</span>
+        <span class="nav-texto">Estatísticas</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-rodape">
+      <span id="sidebar-total-sensores" class="sidebar-stat">0 sensores</span>
+      <span id="sidebar-total-criticos" class="sidebar-stat critico">0 críticos</span>
+    </div>
+  </aside>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <div class="conteudo-principal">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-esq">
+        <h1 id="topbar-titulo" class="topbar-titulo">Dashboard</h1>
+        <span class="topbar-subtitulo">Painel de Telemetria Operacional</span>
+      </div>
+      <div class="topbar-dir">
+        <div id="topbar-alertas" class="topbar-alertas oculto">
+          <span class="alerta-dot"></span>
+          <span id="topbar-alertas-texto"></span>
+        </div>
+        <span id="topbar-hora" class="topbar-hora"></span>
+        <div class="topbar-status">
+          <span class="dot-online"></span> ONLINE
+        </div>
+      </div>
+    </header>
+
+    <!-- SEÇÃO: DASHBOARD-->
+    <section id="secao-dashboard" class="secao ativa">
+
+      <!-- KPIs superiores -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">TOTAL DE SENSORES</span>
+          <span id="kpi-total" class="kpi-valor">0</span>
+        </div>
+        <div class="kpi-card kpi-normal">
+          <span class="kpi-label">NORMAIS</span>
+          <span id="kpi-normais" class="kpi-valor">0</span>
+        </div>
+        <div class="kpi-card kpi-critico">
+          <span class="kpi-label">CRÍTICOS</span>
+          <span id="kpi-criticos" class="kpi-valor">0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">MÉDIA GERAL</span>
+          <span id="kpi-media" class="kpi-valor">—</span>
+        </div>
+      </div>
+
+      <!-- Cards dos sensores -->
+      <div class="secao-header">
+        <h2 class="secao-titulo">Sensores em Campo</h2>
+        <div class="filtros">
+          <button class="btn-filtro ativo" onclick="filtrarCards('TODOS')">Todos</button>
+          <button class="btn-filtro" onclick="filtrarCards('Temperatura')">Temperatura</button>
+          <button class="btn-filtro" onclick="filtrarCards('Pressão')">Pressão</button>
+          <button class="btn-filtro" onclick="filtrarCards('Umidade')">Umidade</button>
+        </div>
+      </div>
+
+      <div id="grid-sensores" class="grid-sensores">
+        <div class="estado-vazio" id="estado-vazio-dash">
+          <span class="vazio-icone">◈</span>
+          <p>Nenhum sensor cadastrado.</p>
+          <button onclick="navegarPara('cadastro')" class="btn-primario">+ Cadastrar Sensor</button>
+        </div>
+      </div>
+
+      <!-- Gráfico Chart.js -->
+      <div class="grafico-container" id="grafico-container">
+        <div class="secao-header">
+          <h2 class="secao-titulo">Médias por Sensor</h2>
+          <span class="grafico-legenda">Valores médios acumulados</span>
+        </div>
+        <div class="grafico-wrap">
+          <canvas id="grafico-barras"></canvas>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- SEÇÃO: CADASTRO -->
+    <section id="secao-cadastro" class="secao">
+      <div class="form-container">
+        <div class="form-header">
+          <h2>Cadastrar Novo Sensor</h2>
+          <p>Preencha os dados do dispositivo de campo</p>
+        </div>
+
+        <div class="form-corpo">
+
+          <div class="form-grupo">
+            <label for="input-nome" class="form-label">NOME DO SENSOR <span class="obrigatorio">*</span></label>
+            <input
+              type="text"
+              id="input-nome"
+              class="form-input"
+              placeholder="Ex: Termopar Tipo K – Forno 01"
+              maxlength="60"
+              onkeyup="higienizarNome()"
+              onblur="validarCampoNome()"
+            />
+            <span id="erro-nome" class="form-erro"></span>
+          </div>
+
+          <div class="form-grupo">
+            <label for="select-tipo" class="form-label">TIPO DO SENSOR <span class="obrigatorio">*</span></label>
+            <select id="select-tipo" class="form-input form-select" onchange="atualizarUnidade()">
+              <option value="">— Selecione o tipo —</option>
+              <option value="Temperatura">Temperatura (°C)</option>
+              <option value="Pressão">Pressão (Bar)</option>
+              <option value="Umidade">Umidade (%)</option>
+            </select>
+            <span id="erro-tipo" class="form-erro"></span>
+          </div>
+
+          <div class="form-grupo">
+            <label for="input-valor" class="form-label">
+              VALOR MEDIDO
+              <span id="label-unidade" class="form-unidade"></span>
+              <span class="obrigatorio">*</span>
+            </label>
+            <input
+              type="number"
+              id="input-valor"
+              class="form-input"
+              placeholder="0.0"
+              step="0.1"
+              onblur="validarCampoValor()"
+            />
+            <span id="erro-valor" class="form-erro"></span>
+          </div>
+
+          <div id="limites-referencia" class="limites-referencia oculto">
+            <span class="limite-label">Faixas de referência industrial:</span>
+            <span id="limite-texto" class="limite-texto"></span>
+          </div>
+
+          <div class="form-acoes">
+            <button class="btn-primario" onclick="adicionarSensor()">
+              ⊕ Cadastrar Sensor
+            </button>
+            <button class="btn-secundario" onclick="limparFormulario()">
+              ↺ Limpar
+            </button>
+          </div>
+
+          <div id="form-feedback" class="form-feedback oculto"></div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO: SENSORES (lista completa)-->
+    <section id="secao-sensores" class="secao">
+      <div class="secao-header">
+        <h2 class="secao-titulo">Todos os Sensores</h2>
+        <button class="btn-perigo-sm" onclick="confirmarLimparTodos()">⚠ Limpar Todos</button>
+      </div>
+
+      <div id="tabela-sensores-wrap" class="tabela-wrap">
+        <div class="estado-vazio" id="estado-vazio-tabela">
+          <span class="vazio-icone">◈</span>
+          <p>Nenhum sensor cadastrado ainda.</p>
+        </div>
+        <table id="tabela-sensores" class="tabela oculto">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>NOME</th>
+              <th>TIPO</th>
+              <th>VALOR</th>
+              <th>STATUS</th>
+              <th>CADASTRADO</th>
+              <th>AÇÃO</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-corpo"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!--SEÇÃO: ESTATÍSTICAS-->
+    <section id="secao-estatisticas" class="secao">
+      <div class="secao-header">
+        <h2 class="secao-titulo">Estatísticas da Planta</h2>
+      </div>
+
+      <div id="stats-grid" class="stats-grid">
+        <div class="estado-vazio">
+          <span class="vazio-icone">▤</span>
+          <p>Cadastre sensores para ver as estatísticas.</p>
+        </div>
+      </div>
+
+      <div id="stats-reduce-wrap" class="stats-reduce oculto">
+        <h3 class="stats-reduce-titulo">Consolidado Geral (reduce)</h3>
+        <div class="stats-reduce-grid">
+          <div class="reduce-item">
+            <span class="reduce-label">SOMA TOTAL</span>
+            <span id="reduce-soma" class="reduce-valor">—</span>
+          </div>
+          <div class="reduce-item">
+            <span class="reduce-label">MÉDIA GERAL</span>
+            <span id="reduce-media" class="reduce-valor">—</span>
+          </div>
+          <div class="reduce-item">
+            <span class="reduce-label">SENSORES CRÍTICOS</span>
+            <span id="reduce-criticos" class="reduce-valor">—</span>
+          </div>
+          <div class="reduce-item">
+            <span class="reduce-label">SENSORES NORMAIS</span>
+            <span id="reduce-normais" class="reduce-valor">—</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /conteudo-principal -->
+
+  <script src="script.js"></script>
+</body>
+</html>
